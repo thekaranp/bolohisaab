@@ -1,0 +1,11 @@
+services:
+  bolohisab:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bolohisab-app
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_GEMINI_API_KEY=${VITE_GEMINI_API_KEY:-}
+    restart: unless-stopped

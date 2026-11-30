@@ -1,0 +1,10 @@
+{
+  "name": "Bolohisab — Voice Financial Ledger",
+  "short_name": "Bolohisab",
+  "description": "Speak what happened with your money. Bolohisab understands, records and helps you track it.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6F3EC",
+  "theme_color": "#171614",
+  "orientation": "portrait"
+}
