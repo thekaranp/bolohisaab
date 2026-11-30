@@ -100,3 +100,21 @@ export async function deleteSingleTransaction(id: string): Promise<void> {
     };
   });
 }
+
+export async function clearAllTransactions(): Promise<void> {
+  const db = await openLedgerDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    store.clear();
+
+    tx.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error || new Error('Failed to clear ledger transactions.'));
+    };
+  });
+}

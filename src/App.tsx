@@ -53,6 +53,7 @@ import {
   setStoredGeminiApiKey
 } from './services/geminiParser';
 import {
+  clearAllTransactions,
   deleteSingleTransaction,
   getAllSavedTransactions,
   saveTransactionsBatch,
@@ -273,6 +274,11 @@ export function App() {
   const [showSettings, setShowSettings] = useState<boolean>(false);
   const [geminiKeyInput, setGeminiKeyInput] = useState<string>(() => getStoredGeminiApiKey());
   const webSpeechAvailable = useMemo(() => RealVoiceCaptureEngine.isWebSpeechSupported(), []);
+
+  // Safe Demo Ledger Reset Confirmation & Success Notice State
+  const [showResetConfirm, setShowResetConfirm] = useState<boolean>(false);
+  const [isResettingLedger, setIsResettingLedger] = useState<boolean>(false);
+  const [resetSuccessMessage, setResetSuccessMessage] = useState<string | null>(null);
 
   useEffect(() => {
     voiceEngineRef.current = new RealVoiceCaptureEngine();
@@ -761,6 +767,51 @@ export function App() {
     }
   }
 
+  async function handleConfirmResetLedger() {
+    setAppError(null);
+    setResetSuccessMessage(null);
+    setIsResettingLedger(true);
+    try {
+      await clearAllTransactions();
+      const remaining = await getAllSavedTransactions();
+      if (remaining.length !== 0) {
+        throw new Error('Could not verify complete removal of saved ledger records.');
+      }
+
+      // Reset all ledger-dependent & derived state while preserving user preferences & optional Gemini key
+      setTransactions([]);
+      setLastSavedBatch([]);
+      setSelectedTx(null);
+      setSelectedPersonKey(null);
+      setDrafts([]);
+      setTranscriptRecord(null);
+      setValidationReport(null);
+      setRawAsrTranscript('');
+      setEditableTranscript('');
+      setLastAudioBlob(null);
+      setLedgerFilter('ALL');
+      setLedgerDatePreset('ALL');
+      setLedgerCategoryFilter('ALL');
+      setInsightsDatePreset('THIS_MONTH');
+      setAskQueryInput('Aaj kitna kharch kiya?');
+
+      setShowResetConfirm(false);
+      setShowSettings(false);
+      setStep('HOME');
+      setResetSuccessMessage("Ledger reset successfully. You're ready to start fresh.");
+    } catch (err: any) {
+      setShowResetConfirm(false);
+      setAppError({
+        code: 'STORAGE_DELETE_FAILED',
+        title: 'Failed to Reset Ledger',
+        message: err?.message || 'An error occurred while clearing your local ledger storage.',
+        recoverableAction: 'Please try again or check browser storage permissions.'
+      });
+    } finally {
+      setIsResettingLedger(false);
+    }
+  }
+
   // Prepare a pre-filled Settlement / Repayment draft for a person and take user to INTERPRETATION review
   function handlePreparePersonSettlement(personName: string, netBalance: number) {
     if (netBalance === 0) return;
@@ -1090,6 +1141,92 @@ export function App() {
                 </button>
               </div>
             </div>
+
+            {/* Discreet Demo Ledger Reset Action inside Settings */}
+            <div className="pt-2.5 mt-2 border-t border-[#2E2B26] flex items-center justify-between gap-2">
+              <div className="text-[11px] text-[#A8A298]">
+                Local device Khata ({transactions.length}{' '}
+                {transactions.length === 1 ? 'entry' : 'entries'})
+              </div>
+              <button
+                type="button"
+                data-testid="settings-reset-ledger-btn"
+                onClick={() => setShowResetConfirm(true)}
+                className="px-2.5 py-1.5 rounded-lg bg-[#26231F] hover:bg-[#3A201E] border border-[#4A2E2B] text-[#F59E98] font-bold text-[11px] flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Reset Ledger</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* RESET LEDGER CONFIRMATION MODAL */}
+        {showResetConfirm && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reset-ledger-dialog-title"
+            data-testid="reset-ledger-dialog"
+            className="absolute inset-0 z-50 bg-black/60 backdrop-blur-[1px] flex items-center justify-center p-5"
+          >
+            <div className="w-full max-w-[360px] rounded-2xl bg-[#F6F3EC] border-2 border-[#171614] p-4 shadow-xl space-y-3 text-[#171614]">
+              <div className="flex items-center gap-2 text-[#B83227]">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                <h2 id="reset-ledger-dialog-title" className="font-bold text-sm">
+                  Reset your ledger?
+                </h2>
+              </div>
+              <div className="text-xs text-[#4A463F] space-y-2 leading-relaxed">
+                <p>
+                  This will permanently delete all saved transactions and related financial ledger
+                  balances stored locally on this device.
+                </p>
+                <p className="font-semibold text-[#B83227]">This action cannot be undone.</p>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  data-testid="cancel-reset-ledger-btn"
+                  disabled={isResettingLedger}
+                  onClick={() => setShowResetConfirm(false)}
+                  className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#EDE8DF] border border-[#D5CFC2] text-[#171614] font-bold text-xs transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  data-testid="confirm-reset-ledger-btn"
+                  disabled={isResettingLedger}
+                  onClick={handleConfirmResetLedger}
+                  className="px-3.5 py-2 rounded-xl bg-[#B83227] hover:bg-[#99251B] text-white font-bold text-xs transition cursor-pointer"
+                >
+                  {isResettingLedger ? 'Resetting...' : 'Reset Ledger'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* RESET SUCCESS BANNER */}
+        {resetSuccessMessage && (
+          <div
+            role="status"
+            data-testid="reset-success-banner"
+            className="mx-3.5 mt-3 p-3 rounded-2xl bg-[#E7F5EE] border-2 border-[#157A4E] text-[#171614] flex items-center justify-between gap-2 shrink-0 shadow-sm"
+          >
+            <div className="flex items-center gap-2 text-xs font-bold text-[#157A4E]">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{resetSuccessMessage}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setResetSuccessMessage(null)}
+              aria-label="Dismiss reset notice"
+              className="text-[#157A4E] hover:opacity-75"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
         )}
 

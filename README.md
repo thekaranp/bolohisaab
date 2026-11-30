@@ -56,6 +56,26 @@ VITE_GEMINI_API_KEY=your_gemini_api_key_here
 
 ---
 
+## Deploying to Vercel (Public HTTPS Deployment)
+
+Bolohisab is a client-side Vite + React + TypeScript Single-Page Application pre-configured via [`vercel.json`](./vercel.json).
+
+1. **Sign in to Vercel**: Go to [https://vercel.com/new](https://vercel.com/new) and sign in with GitHub.
+2. **Import Repository**: Select the public repository **`thekaranp/bolohisaab`** ([https://github.com/thekaranp/bolohisaab](https://github.com/thekaranp/bolohisaab)) and click **Import**.
+3. **Confirm Framework Detection**: Verify **Framework Preset** is detected as **`Vite`**.
+4. **Confirm Build Command**: `npm run build` (`tsc -b && vite build`).
+5. **Confirm Output Directory**: `dist`.
+6. **Confirm Environment Variables**: **No environment variables are required.** Leave the Vercel environment variable settings empty so no secret keys are bundled into client code.
+7. **Deploy**: Click **Deploy** to build and publish the application.
+8. **Test the HTTPS URL**: Open the resulting `https://*.vercel.app` URL on desktop or mobile Chrome/Android to test live HTTPS microphone capture, compound Hindi/Hinglish transaction extraction, Khata persistence, Udhaar balances, Ask Bolohisab, and the Settings → **Reset Ledger** flow.
+
+### Data Privacy & Local Persistence on Vercel
+- **Browser-Local Isolation**: All saved ledger transactions and Udhaar balances are stored strictly inside the visitor's own browser/device (`IndexedDB` database `bolohisab_ledger_db_v1`). Ledger data is never shared between different visitors and persists across page refreshes on the same device.
+- **Optional User-Provided Gemini Key**: The application works 100% without any API key using its deterministic 6-stage NLU and accounting engine. If a user wishes to use the optional Gemini Multimodal fallback, they can paste their own key into the in-app **Settings (⚙️)** drawer (stored locally in their browser's `localStorage`).
+- **Demo Ledger Reset**: Visitors or judges can clear all local device transactions at any time via **Settings (⚙️) → Reset Ledger**.
+
+---
+
 ## Architecture Overview
 
 1. **Stage A — Raw Speech & Transcription (`src/services/pipeline/transcriptionStage.ts`)**: Captures real microphone audio (`getUserMedia`, 16-bar WebAudio frequency meter, `MediaRecorder` clip playback, `hi-IN` / `en-IN` Web Speech API) and preserves the immutable raw ASR transcript alongside any user corrections.
